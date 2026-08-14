@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   MatCell,
@@ -14,6 +14,7 @@ import {
   MatTable,
 } from '@angular/material/table';
 import { ResidentService } from '../../residents/services/resident.service';
+import { StayEntryResponse } from '../../stays/models/stay';
 import { StayService } from '../../stays/services/stay.service';
 import { StayForm } from '../../stays/stay-form/stay-form';
 import { VehicleService } from '../../vehicles/services/vehicle.service';
@@ -47,54 +48,62 @@ export class Dashboard {
   private readonly vehicleService = inject(VehicleService);
   private readonly residentService = inject(ResidentService);
 
-  /** Señal de recarga para los resources dependientes del estado de estancias. */
-  protected readonly reloadTrigger = signal(0);
-
-  protected readonly staysResource = resource({
-    params: this.reloadTrigger,
-    loader: () => this.stayService.getActiveStaysPromise(),
-  });
-
-  protected readonly vehiclesResource = resource({
-    loader: () => this.vehicleService.getAllPromise(),
-  });
-
-  protected readonly paymentResource = resource({
-    loader: () => this.residentService.getPaymentReportPromise(),
-  });
-
-  // Valores derivados mediante computed() para que el template sea declarativo
-  protected readonly vehiclesInside = computed(() => this.staysResource.value() ?? []);
-  protected readonly registeredVehicles = computed(
-    () => this.vehiclesResource.value()?.length ?? 0,
-  );
-  protected readonly residentsCount = computed(
-    () => this.paymentResource.value()?.residents.length ?? 0,
-  );
-  protected readonly monthlyCharges = computed(
-    () =>
-      this.paymentResource.value()?.residents.reduce((sum, r) => sum + r.amount, 0) ?? 0,
-  );
-
-  protected readonly loading = computed(
-    () =>
-      this.staysResource.isLoading() ||
-      this.vehiclesResource.isLoading() ||
-      this.paymentResource.isLoading(),
-  );
-
-  protected readonly error = computed(
-    () =>
-      this.staysResource.error() || this.vehiclesResource.error() || this.paymentResource.error()
-        ? 'No se pudo cargar la información del dashboard.'
-        : null,
-  );
+  protected readonly vehiclesInside = signal<StayEntryResponse[]>([]);
+  protected readonly registeredVehicles = signal(0);
+  protected readonly residentsCount = signal(0);
+  protected readonly monthlyCharges = signal(0);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
 
   protected readonly displayedColumns = ['plate', 'type', 'entryTime', 'actions'];
 
+  constructor() {
+    this.load();
+  }
+
+  /** Llamado por el StayForm al registrar entrada/salida. */
   protected reload(): void {
-    this.reloadTrigger.update((v) => v + 1);
-    this.vehiclesResource.reload();
-    this.paymentResource.reload();
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.stayService.getActiveStays().subscribe({
+      next: (stays) => {
+        this.vehiclesInside.set(stays);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.error.set(
+          err instanceof Error ? err.message : 'No se pudo cargar la información del dashboard.',
+        );
+        this.loading.set(false);
+      },
+    });
+
+    this.vehicleService.getAll().subscribe({
+      next: (vehicles) => this.registeredVehicles.set(vehicles.length),
+      error: (err: unknown) => {
+        this.error.set(
+          err instanceof Error ? err.message : 'No se pudo cargar la información del dashboard.',
+        );
+      },
+    });
+
+    this.residentService.getPaymentReport().subscribe({
+      next: (report) => {
+        this.residentsCount.set(report.residents.length);
+        this.monthlyCharges.set(
+          report.residents.reduce((sum, r) => sum + r.amount, 0),
+        );
+      },
+      error: (err: unknown) => {
+        this.error.set(
+          err instanceof Error ? err.message : 'No se pudo cargar la información del dashboard.',
+        );
+      },
+    });
   }
 }
