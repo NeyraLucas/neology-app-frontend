@@ -1,0 +1,6 @@
+.sidebar-link-active,
+.sidebar-link-active:hover {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-secondary);
+  font-weight: 700;
+}

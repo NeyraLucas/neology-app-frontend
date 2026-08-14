@@ -1,0 +1,49 @@
+/* Global overrides for Angular Material tables to match the app design tokens. */
+.mat-mdc-table {
+  background: var(--color-surface-container-lowest);
+}
+
+.mat-mdc-header-cell {
+  font-family: var(--font-label-md);
+  font-size: var(--text-label-md);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+  background: var(--color-surface-container-low);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: left;
+}
+
+.mat-mdc-header-row {
+  border-bottom: none;
+}
+
+.mat-mdc-cell {
+  font-family: var(--font-body-md);
+  font-size: var(--text-body-md);
+  color: var(--color-on-surface-variant);
+  border: none;
+}
+
+.mat-mdc-row {
+  border-bottom: 1px solid var(--color-outline-variant);
+  transition: background-color 0.15s ease;
+}
+
+.mat-mdc-row:last-child {
+  border-bottom: none;
+}
+
+.mat-mdc-row:hover {
+  background-color: var(--color-surface-container-low);
+}
+
+.mat-mdc-cell.text-on-surface {
+  color: var(--color-on-surface);
+}
+
+.mat-mdc-cell.text-right,
+.mat-mdc-header-cell.text-right {
+  text-align: right;
+}
